@@ -1,4 +1,3 @@
-import z from "zod";
 import { IUserRepository, UserRepository } from "../repository/user.repository";
 import { User } from "../types/user.type";
 import { CreateUserDTO } from "../dtos/user.dto";

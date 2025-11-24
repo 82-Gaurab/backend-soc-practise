@@ -1,5 +1,4 @@
 import { Request, Response } from "express";
-import z from "zod";
 import type { User } from "../types/user.type";
 import { UserServices } from "../services/user.service";
 import { CreateUserDTO } from "../dtos/user.dto";
