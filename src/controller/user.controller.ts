@@ -1,123 +1,58 @@
 import { Request, Response } from "express";
 import z from "zod";
 import type { User } from "../types/user.type";
+import { UserServices } from "../services/user.service";
+import { CreateUserDTO } from "../dtos/user.dto";
+
+const userServices = new UserServices();
 
 export class UserController {
   getAllUser = (req: Request, res: Response) => {
-    const id = req.params.id;
-    const user = users.find(u => u.id === id);
-    
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
-      
-    }
-    
-    return res.json(user);
+    const return_users: User[] = userServices.getAllUser();
+    res.status(200).json(return_users);
   }
 
   getUserByID = (req: Request, res: Response) => {
-    const id = req.params.id;
-    const user = users.find(u => u.id === id);
-  
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });  
-    }
-  
-    return res.json(user);
+    const return_user : User | undefined = userServices.getUserById(req.params.id);
+    res.status(200).json(return_user);
   }
 
   createUser = (req:Request, res: Response) => {
-    const { id, username, email, name, age } = req.body;
-    
-    
-    if (!id || !username || !email || !name) {
-      return res.status(400).json({ error: 'Id, Username, email, and name are required' });
-      
+    const validate = CreateUserDTO.safeParse(req.body);
+    console.log(req.body)
+    if(!validate.success){
+      return res.status(400).json({msg: `Failed in validation ${req.body}` ,error: validate.error});
     }
-    
-    const existingUserById = users.find(u => u.id === id);
-    if (existingUserById) {
-      return res.status(409).json({ error: 'User ID already exists' });
-      
-    } 
-    const existingUserByEmail = users.find(u => u.email === email);
-    if (existingUserByEmail) {
-      return res.status(409).json({ error: 'Email already exists' });
-      
-    }
-    
-    const existingUserByUsername = users.find(u => u.username === username);
-    if (existingUserByUsername) {
-      return res.status(409).json({ error: 'Username already exists' });
-      
-    }
-    
-    
-    const newUser = {
-      id: id,
-      username,
-      email,
-      name,
-      age: age || null
-    };
-    
-    users.push(newUser);
-    return res.status(201).json(newUser);
+
+    const {id, username, email} = validate.data;
+
+    const newUser = userServices.createUser({id,username,email});
+
+    res.status(200).json(newUser);
   }
 
-  createUserByID = (req: Request, res: Response) => {
-    const id = req.params.id;
-    const { username, email, name, age } = req.body;
-    
-    const userIndex = users.findIndex(u => u.id === id);
-    
-    if (userIndex === -1) {
-      return res.status(404).json({ error: 'User not found' });
-      
+  updateUserByID = (req: Request, res: Response) => {
+    const existingUser = userServices.getUserById(req.params.id);
+    if (existingUser == undefined) {
+      res.status(400).send("User id doesn't exists");
     }
-    
-    
-    if (!username || !email || !name) {
-      return res.status(400).json({ error: 'Username, email, and name are required' });
-      
-    }
-    
-    
-    const existingUserByEmail = users.find(u => u.email === email && u.id !== id);
-    if (existingUserByEmail) {
-      return res.status(409).json({ error: 'Email already exists' });
-      
-    }
-    
-    const existingUserByUsername = users.find(u => u.username === username && u.id !== id);
-    if (existingUserByUsername) {
-      return res.status(409).json({ error: 'Username already exists' });
-      
-    }
-    
-    
-    users[userIndex] = {
-      id,
-      username,
-      email,
-      name,
-      age: age || users[userIndex].age
-    };
-    
-    return res.json(users[userIndex]);
+
+    const {username, email, name, age} = req.body;
+
+    userServices.updateUserByID(req.params.id, username, email, name, age);
+
+    res.status(200).json(existingUser);
   }
 
   deleteUserByID = (req:Request, res: Response) => {
     const id = req.params.id;
-    const userIndex = users.findIndex(u => u.id === id);
-    
-    if (userIndex === -1) {
-      return res.status(404).json({ error: 'User not found' });
-      
+    const existingUser = userServices.getUserById(id);
+    if(existingUser == undefined) {
+      res.status(400).send("No such user id exists")
     }
-    
-    
-    users.splice(userIndex, 1);
-    return res.status(204).send();
+
+    const deletedUser = userServices.deleteUserByID(id);
+
+    res.status(200).json(deletedUser);
   }
 }
